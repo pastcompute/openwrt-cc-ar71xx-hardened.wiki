@@ -52,6 +52,8 @@ I followed this procedure after OpenWRT and grsecurity both bumped to the next 3
         wget https://www.kernel.org/pub/linux/kernel/v3.x/incr/patch-3.14.26-27.xz
         xzcat patch-3.14.26-27.xz |patch -p1
         git commit -m "Update 3.14.26 --> 3.14.27" -a
+        git rebase base-v3.14.27 master
+        git push origin base-v3.14.27 master
 
  Note: Output from `git log master --decorate --online` should show each point release:
 
@@ -63,13 +65,57 @@ I followed this procedure after OpenWRT and grsecurity both bumped to the next 3
     ***This should not yet be done, until OpenWRT has bumped to the same kernel version!***
 
         SOURCES=../openwrt ../embedded-helper-utils/apply-owrt-kernel-patches-to-git.sh v3.14.27
+        git push origin owrt-applied-on-v3.14.27
 
- This creates a new branch, `owrt_applied_v3.14.27` from `master`, which will be `base-v3.14.27`.
+ This creates a new branch, `owrt-applied-on-v3.14.27` from `base-v3.14.27`.
  There will be one commit for each patch that was applied.
 
  Provided that OpenWRT has no bugs in any patches, expect that all were applied cleanly.
 
  However, in the event of a conflict, the script will stop and drop into a shell, where you can resolve conflicts. When the shell is exited, note that _all_ files are added, then committed, so remove and `*.rej` files first. (This step has not been necessary for me to date)
+
+ Sample output from `git log --oneline --decorate`
+
+        ddf1ae0 (HEAD, owrt-applied-on-v3.14.27) 998-enable_wilink_platform_without_drivers.patch
+        89bfe9e 997-device_tree_cmdline.patch
+        b1c231f 996-zsmalloc_allow_module_build.patch
+        a2427f7 990-gpio_wdt.patch
+        (...)
+
+#### Applying Grsecurity
+
+1. Get the latest stable patch and verify the signature
+
+        cd ..
+        wget https://grsecurity.net/stable/grsecurity-3.0-3.14.27-201501011217.patch
+        wget https://grsecurity.net/stable/grsecurity-3.0-3.14.27-201501011217.patch.sig
+        wget https://grsecurity.net/spender-gpg-key.asc
+        gpg --import spender-gpg-key.asc
+        gpg --verify grsecurity-3.0-3.14.27-201501011217.patch.sig
+
+2. Apply grsecurity, making a new branch point again:
+
+        cd linux-3.14.x
+        git checkout -b grsec-applied-on-owrt-on-v3.14.27
+        patch -p1 < ../grsecurity-3.0-3.14.27-201501011217.patch
+        
+ This will result in several rejects, luckily, not too many.
+ First, we commit all changes and new files:
+
+        git add -u
+        git st --porcelain|egrep '^\?\? '|egrep -v '\.rej$'|cut -c 4-| xargs git add
+        git commit -m "9900: Apply grsecurity update 3.14.27, with four skipped rejects"
+
+This leaves just the rejects visible:
+
+        #	include/linux/fs.h.rej
+        #	include/linux/skbuff.h.rej
+        #	kernel/time/timer_list.c.rej
+        #	mm/vmstat.c.rej
+
+3. Cherry-pick to address rejects
+
+The hard work has already been done in addressing each of these, so we can just cherry-pick from the previous iteration. (see also http://blog.oldcomputerjunk.net/2014/experiments-with-hardening-openwrt-applying-the-grsecurity-patches/ )
 
 
 ## Branch history:
