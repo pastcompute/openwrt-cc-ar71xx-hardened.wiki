@@ -195,6 +195,17 @@ I followed this procedure after OpenWRT and grsecurity both bumped to the next 3
         git branch -f latest-update
         git push -f origin latest-update
 
+## Testing
+
+#### Regression Testing
+
+* First, build OpenWRT with default kernel configuiration (grsecurity turned off)
+* Second, rebuild OpenWRT, after turning on applicable grsecurity options as follows:
+
+        make kernel_menuconfig # and navigate to the grsecurity options
+
+Note that `CONFIG_GRKERNSEC_RANDSTRUCT` must be _left disabled_ because of how OpenWRT requires `CONFIG_MODVERSIONS=n` for module loading.
+
 ## Automation
 
 This should be automated, this is not yet a priority for me.
