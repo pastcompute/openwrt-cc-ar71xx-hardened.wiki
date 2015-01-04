@@ -206,6 +206,23 @@ I followed this procedure after OpenWRT and grsecurity both bumped to the next 3
 
 Note that `CONFIG_GRKERNSEC_RANDSTRUCT` must be _left disabled_ because of how OpenWRT requires `CONFIG_MODVERSIONS=n` for module loading.
 
+### Build efficiencies
+
+To avoid masses of re-downloading, start with the following configuration in `openwrt/`:
+
+    CONFIG_TARGET_ar71xx_generic_CARAMBOLA2=y
+    CONFIG_DEVEL=y
+    CONFIG_DOWNLOAD_FOLDER="/path/to/download/cache"
+    CONFIG_BUILD_LOG=y
+    
+And prepare using
+
+    make defconfig
+
+It is not necessary to rebuild the toolchain each time, so the following will suffice instead of a full `make clean`:
+
+    make target/linux/clean
+
 ## Automation
 
 This should be automated, this is not yet a priority for me.
