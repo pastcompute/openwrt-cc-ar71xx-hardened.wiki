@@ -187,6 +187,8 @@ I followed this procedure after OpenWRT and grsecurity both bumped to the next 3
  2. Make compat-wireless build with grsecurity
  3. Turn on NX for the openssl package
 
+3. Apply fixes for the following issues: simplest is to try and cherry-pick the previous iteration
+
         git cherry-pick ar71xx-3.14.26-grsecurity-base1..ar71xx-3.14.26-grsecurity-issues
         git tag ar71xx-3.14.27-grsecurity-issues
         git push origin --tags ar71xx-3.14.27-grsecurity
@@ -197,7 +199,9 @@ I followed this procedure after OpenWRT and grsecurity both bumped to the next 3
 
 This should be automated, this is not yet a priority for me.
 
-## Branch history for `/openwrt-cc-ar71xx-hardened`:
+## Branch Changelog
+
+***Branch Changelog for [openwrt-cc-ar71xx-hardened](https://github.com/pastcompute/openwrt-cc-ar71xx-hardened)***
 
 [ar71xx-3.14.27-grsecurity](https://github.com/pastcompute/openwrt-cc-ar71xx-hardened/tree/ar71xx-3.14.27-grsecurity) : rebase grsecurity patch v3.14.27 on OpenWRT using kernel 3.14.27
 
