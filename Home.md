@@ -2,6 +2,8 @@
 
 See http://blog.oldcomputerjunk.net/2014/experiments-with-hardening-openwrt-applying-the-grsecurity-patches/ and related articles for what I am trying to do.
 
+**Presently, this procedure has only works with ar71xx target and has only been tested against the carambola2 platform **
+
 ## Synchronisation Procedure
 
 I followed this procedure after OpenWRT and grsecurity both bumped to the next 3.14.x kernel.
@@ -25,9 +27,10 @@ I followed this procedure after OpenWRT and grsecurity both bumped to the next 3
 
         git checkout upstream
 
-4. Track upstream
+4. Track upstream up to date
 
         git pull
+        git push origin upstream
 
 #### Linux preparation
 
@@ -106,7 +109,11 @@ I followed this procedure after OpenWRT and grsecurity both bumped to the next 3
         git st --porcelain|egrep '^\?\? '|egrep -v '\.rej$'|cut -c 4-| xargs git add
         git commit -m "9900: Apply grsecurity update 3.14.27, with four skipped rejects"
 
-This leaves just the rejects visible:
+ We need to tag this point to make cherry-picking the next iteration easier
+
+        git tag grsec-pending-on-owrt-on-v3.14.27
+
+ This leaves just the rejects visible:
 
         #	include/linux/fs.h.rej
         #	include/linux/skbuff.h.rej
@@ -115,10 +122,80 @@ This leaves just the rejects visible:
 
 3. Cherry-pick to address rejects
 
-The hard work has already been done in addressing each of these, so we can just cherry-pick from the previous iteration. (see also http://blog.oldcomputerjunk.net/2014/experiments-with-hardening-openwrt-applying-the-grsecurity-patches/ )
+ The hard work has already been done in addressing each of these, so we can just cherry-pick from the previous iteration. (see also http://blog.oldcomputerjunk.net/2014/experiments-with-hardening-openwrt-applying-the-grsecurity-patches/ )
 
+        git cherry-pick grsec-pending-on-owrt-on-v3.14.26..grsec-applied-on-owrt-on-v3.14.26
 
-## Branch history:
+ All going well (if OpenWRT hasn't changed anything significant) these will apply cleanly.
+
+ Output from `git log --oneline --decorate`:
+
+        096500d (HEAD, grsec-applied-on-owrt-on-v3.14.27) 9911 Fixes openwrt-305-mips-module-reloc.patch to work with grsecurity-3.14.25+
+        1d5dd73 9910 Fixes openwrt-930-crashlog.patch to work with grsecurity-3.14.25+
+        b8c761c 9905 Fixes openwrt-530-jffs2_make_lzma_available.patch to work with grsecurity-3.14.25+ stricter compiler options
+        cd7bd90 9902 Fixes grsecurity-3.14.26 misapplied patches
+        b6251cf 9901 Fixes grsecurity-3.14.26 patch rejects
+        27b8fc2 (tag: grsec-pending-on-owrt-on-v3.14.27) 9900: Apply grsecurity update 3.14.27, with four skipped rejects
+        ddf1ae0 (owrt-applied-on-v3.14.27) 998-enable_wilink_platform_without_drivers.patch
+89bfe9e 997-device_tree_cmdline.patch
+
+ Update everything:
+
+        git push origin --tags grsec-applied-on-owrt-on-v3.14.27 owrt-applied-on-v3.14.27
+        git branch -f latest-update
+        git push -f origin latest-update
+
+#### Generating patches for OpenWRT
+
+ Make a patch set.
+
+        git format-patch owrt-applied-on-v3.14.27..grsec-applied-on-owrt-on-v3.14.27 
+
+ At  the moment there should be 6 patches:
+
+        0001-9900-Apply-grsecurity-update-3.14.27-with-four-skipp.patch
+        0002-9901-Fixes-grsecurity-3.14.26-patch-rejects.patch
+        0003-9902-Fixes-grsecurity-3.14.26-misapplied-patches.patch
+        0004-9905-Fixes-openwrt-530-jffs2_make_lzma_available.pat.patch
+        0005-9910-Fixes-openwrt-930-crashlog.patch-to-work-with-g.patch
+        0006-9911-Fixes-openwrt-305-mips-module-reloc.patch-to-wo.patch
+
+#### Merging patches into OpenWRT
+
+1. Go back to the OpenWRT clone and make a new start point
+
+        cd ../openwrt
+        git checkout upstream
+        git checkout -b ar71xx-3.14.27-grsecurity
+        git tag ar71xx-3.14.27-grsecurity-base0
+
+2. Copy the generated patches from the Linux directory
+
+        cd ../linux-3.14.x
+        for x in `ls -1 *.patch` ; do
+          y=`echo $x | sed -e 's/^00[0-9][0-9]-//'`
+          cp -v $x ../openwrt/target/linux/ar71xx/patches-3.14/$y
+        done
+        cd ../openwrt
+        git add -A target/linux/ar71xx/patches-3.14
+        git commit -m "Apply grsecurity-3.14.27 patches to ar71xx target"
+        git tag ar71xx-3.14.27-grsecurity-base1
+
+3. Apply fixes for the following issues: simplest is to try and cherry-pick the previous iteration
+
+ 1. Fix an issue with the build system;
+ 2. Make compat-wireless build with grsecurity
+ 3. Turn on NX for the openssl package
+
+        git cherry-pick ar71xx-3.14.26-grsecurity-base1..ar71xx-3.14.26-grsecurity-issues
+        git tag ar71xx-3.14.27-grsecurity-issues
+        git push github --tags ar71xx-3.14.27-grsecurity
+
+## Automation
+
+This should be automated, this is not yet a priority for me.
+
+## Branch history for `/openwrt-cc-ar71xx-hardened`:
 
 [ar71xx-3.14.27-grsecurity](https://github.com/pastcompute/openwrt-cc-ar71xx-hardened/tree/ar71xx-3.14.27-grsecurity) : (PENDING OPENWRT UPDATE) rebase grsecurity patch v3.14.27 on OpenWRT using kernel 3.14.27
 
