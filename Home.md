@@ -234,3 +234,7 @@ This should be automated, this is not yet a priority for me.
 [ar71xx-3.14.27-grsecurity](https://github.com/pastcompute/openwrt-cc-ar71xx-hardened/tree/ar71xx-3.14.27-grsecurity) : rebase grsecurity patch v3.14.27 on OpenWRT using kernel 3.14.27
 
 [ar71xx-3.14.26-grsecurity](https://github.com/pastcompute/openwrt-cc-ar71xx-hardened/tree/ar71xx-3.14.26-grsecurity) : rebase grsecurity patch v3.14.26 on OpenWRT using kernel 3.14.26
+
+## Troubleshooting
+
+It will likely be necessary to create a symbolic link in /lib/modules/... 3.14.x to 3.14.x-grsec from because the modified kernel will otherwise not be able to locate modules.
